@@ -34,7 +34,7 @@ public class DriveCard extends Composite<Card> {
         final var chip = new RootChip(kind, RootChip.Size.L);
         card.setHeaderPrefix(chip);
         card.setTitle(root.name());
-        card.setTitleHeadingLevel(3);
+        card.setHeadingLevel(3);
         final var endpointText = Ui.span("", root.endpoint());
         final var endpoint = Ui.div("fb-drive-endpoint", endpointText);
         card.setSubtitle(endpoint);
