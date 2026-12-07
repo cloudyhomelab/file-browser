@@ -24,8 +24,12 @@ import com.vaadin.flow.component.grid.dataview.GridListDataView;
 import com.vaadin.flow.component.grid.dnd.GridDropMode;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.data.provider.SortDirection;
+import com.vaadin.flow.data.renderer.CompiledLitTemplate;
 import com.vaadin.flow.data.renderer.ComponentRenderer;
 import com.vaadin.flow.data.renderer.LitRenderer;
+import com.vaadin.flow.js.JsDefinition;
+import com.vaadin.flow.js.JsExpression;
+import com.vaadin.flow.js.JsSnippets;
 
 /** The file table: sortable columns, multi-select, a right-click menu and dragging onto folders. */
 public class FileListView extends Composite<Grid<Located>> {
@@ -38,28 +42,7 @@ public class FileListView extends Composite<Grid<Located>> {
     private static final String SIZE_WIDTH = "78px";
     private static final String ACTIONS_WIDTH = "76px";    // star and "⋯" side by side
 
-    private static final String NAME_TEMPLATE = """
-            <span class="fb-row-main">
-              <span class="fb-glyph fb-type-${item.type}">
-                <span class="fb-icon" aria-hidden="true" ?hidden=${!item.icon}><svg><use href="icons.svg#${item.icon}"></use></svg></span>
-                <span class="fb-glyph-label" ?hidden=${!item.glyphLabel}>${item.glyphLabel}</span>
-              </span>
-              <span class="fb-row-names">
-                <span class="fb-row-name">${item.name}</span>
-                <span class="fb-row-sub fb-row-loc" ?hidden=${!item.location}>
-                  <span class="fb-icon" aria-hidden="true"><svg><use href="icons.svg#folder"></use></svg></span>
-                  <span class="fb-ellipsis">${item.location}</span>
-                </span>
-                <span class="fb-row-sub" ?hidden=${!item.count}>${item.count}</span>
-              </span>
-            </span>""";
-
-    private static final String OWNER_TEMPLATE = """
-            <span class="fb-row-owner">
-              <vaadin-avatar class="fb-avatar--xs" theme="filled" .name=${item.owner} .abbr=${item.initials}
-                  .colorIndex=${item.colorIndex}></vaadin-avatar>
-              <span class="fb-ellipsis">${item.firstName}</span>
-            </span>""";
+    private static final TemplatesJs TEMPLATES = JsSnippets.of(TemplatesJs.class);
 
     private final EntryHandler handler;
     private final List<Located> items = new ArrayList<>();
@@ -68,6 +51,37 @@ public class FileListView extends Composite<Grid<Located>> {
     private Located dragged;
     /** The row holding keyboard focus, which Enter opens. */
     private Located focusedRow;
+
+    @JsDefinition
+    public interface TemplatesJs extends JsSnippets {
+
+        @JsExpression("""
+                return html`<span class="fb-row-main">
+                  <span class="fb-glyph fb-type-${item.type}">
+                    <span class="fb-icon" aria-hidden="true" ?hidden=${!item.icon}><svg><use href="icons.svg#${item.icon}"></use></svg></span>
+                    <span class="fb-glyph-label" ?hidden=${!item.glyphLabel}>${item.glyphLabel}</span>
+                  </span>
+                  <span class="fb-row-names">
+                    <span class="fb-row-name">${item.name}</span>
+                    <span class="fb-row-sub fb-row-loc" ?hidden=${!item.location}>
+                      <span class="fb-icon" aria-hidden="true"><svg><use href="icons.svg#folder"></use></svg></span>
+                      <span class="fb-ellipsis">${item.location}</span>
+                    </span>
+                    <span class="fb-row-sub" ?hidden=${!item.count}>${item.count}</span>
+                  </span>
+                </span>`;
+                """)
+        CompiledLitTemplate name();
+
+        @JsExpression("""
+                return html`<span class="fb-row-owner">
+                  <vaadin-avatar class="fb-avatar--xs" theme="filled" .name=${item.owner} .abbr=${item.initials}
+                      .colorIndex=${item.colorIndex}></vaadin-avatar>
+                  <span class="fb-ellipsis">${item.firstName}</span>
+                </span>`;
+                """)
+        CompiledLitTemplate owner();
+    }
 
     public FileListView(List<Located> entries, EntryHandler handler, Density density, Catalog catalog) {
         this.handler = handler;
@@ -118,7 +132,7 @@ public class FileListView extends Composite<Grid<Located>> {
     }
 
     private void addColumns(Grid<Located> grid, Catalog catalog) {
-        final var nameRenderer = LitRenderer.<Located>of(NAME_TEMPLATE)
+        final var nameRenderer = LitRenderer.<Located>of(TEMPLATES.name())
                 .withProperty("type", l -> l.entry().type())
                 .withProperty("icon", l -> glyphIcon(l.entry(), catalog))
                 .withProperty("glyphLabel", l -> glyphLabel(l.entry(), catalog))
@@ -126,7 +140,7 @@ public class FileListView extends Composite<Grid<Located>> {
                 .withProperty("location", l -> l.elsewhere() ? l.locationLabel() : "")
                 .withProperty("count", FileListView::count);
         final var name = grid.addColumn(nameRenderer).setHeader("Name").setWidth(NAME_WIDTH).setFlexGrow(NAME_GROW);
-        final var ownerRenderer = LitRenderer.<Located>of(OWNER_TEMPLATE)
+        final var ownerRenderer = LitRenderer.<Located>of(TEMPLATES.owner())
                 .withProperty("owner", l -> l.entry().owner())
                 .withProperty("initials", l -> Formats.initials(l.entry().owner()))
                 .withProperty("colorIndex", l -> UserAvatar.colorIndex(l.entry().owner()))

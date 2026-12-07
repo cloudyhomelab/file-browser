@@ -12,9 +12,13 @@ import com.vaadin.flow.component.grid.dnd.GridDropMode;
 import com.vaadin.flow.component.treegrid.TreeGrid;
 import com.vaadin.flow.data.provider.hierarchy.AbstractHierarchicalDataProvider;
 import com.vaadin.flow.data.provider.hierarchy.HierarchicalQuery;
+import com.vaadin.flow.data.renderer.CompiledLitTemplate;
 import com.vaadin.flow.data.renderer.LitRenderer;
 import com.vaadin.flow.function.SerializableConsumer;
 import com.vaadin.flow.function.SerializablePredicate;
+import com.vaadin.flow.js.JsDefinition;
+import com.vaadin.flow.js.JsExpression;
+import com.vaadin.flow.js.JsSnippets;
 
 /**
  * A lazily loaded folder tree. Items are paths from the root, which is the single top item; a folder's
@@ -22,14 +26,7 @@ import com.vaadin.flow.function.SerializablePredicate;
  */
 public class FolderTreeGrid extends Composite<TreeGrid<List<String>>> {
 
-    private static final String TEMPLATE = """
-            <span class="fb-folder-tree-row">
-              <vaadin-grid-tree-toggle .leaf=${!item.children} .expanded=${model.expanded} .level=${model.level}
-                  @click=${toggle} @dblclick=${e => e.stopPropagation()}></vaadin-grid-tree-toggle>
-              <span class="fb-icon" aria-hidden="true"><svg><use href="icons.svg#${item.icon}"></use></svg></span>
-              <span class="fb-ellipsis">${item.label}</span>
-              <vaadin-badge ?hidden=${!item.badge}>${item.badge}</vaadin-badge>
-            </span>""";
+    private static final TemplatesJs TEMPLATES = JsSnippets.of(TemplatesJs.class);
 
     private final SubfolderLoader loader;
     private final Map<List<String>, List<String>> loaded = new HashMap<>();
@@ -38,6 +35,23 @@ public class FolderTreeGrid extends Composite<TreeGrid<List<String>>> {
     private SerializablePredicate<List<String>> badged = p -> false;
     private String badge = "";
     private List<String> active;
+
+    // implemented by JsSnippets.of(), never by a lambda, which would carry no @JsExpression
+    @JsDefinition
+    @SuppressWarnings("PMD.ImplicitFunctionalInterface")
+    public interface TemplatesJs extends JsSnippets {
+
+        @JsExpression("""
+                return html`<span class="fb-folder-tree-row">
+                  <vaadin-grid-tree-toggle .leaf=${!item.children} .expanded=${model.expanded} .level=${model.level}
+                      @click=${functions.toggle} @dblclick=${e => e.stopPropagation()}></vaadin-grid-tree-toggle>
+                  <span class="fb-icon" aria-hidden="true"><svg><use href="icons.svg#${item.icon}"></use></svg></span>
+                  <span class="fb-ellipsis">${item.label}</span>
+                  <vaadin-badge ?hidden=${!item.badge}>${item.badge}</vaadin-badge>
+                </span>`;
+                """)
+        CompiledLitTemplate row();
+    }
 
     /**
      * @param rootLabel what the root row says, e.g. "All files"
@@ -51,7 +65,7 @@ public class FolderTreeGrid extends Composite<TreeGrid<List<String>>> {
         // the active folder is the app's own state, shown with a part name; Grid selection would mark a second row
         grid.setSelectionMode(Grid.SelectionMode.NONE);
         grid.setDataProvider(folders);
-        final var renderer = LitRenderer.<List<String>>of(TEMPLATE)
+        final var renderer = LitRenderer.<List<String>>of(TEMPLATES.row())
                 .withProperty("children", p -> !isLeaf(p))
                 .withProperty("icon", p -> p.isEmpty() ? rootIcon : "folder")
                 .withProperty("label", p -> p.isEmpty() ? rootLabel : p.getLast())
