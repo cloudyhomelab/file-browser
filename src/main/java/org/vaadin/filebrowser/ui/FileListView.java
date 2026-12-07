@@ -167,11 +167,12 @@ public class FileListView extends Composite<Grid<Located>> {
             }
         }, Key.ENTER).listenOn(grid);
         final var menu = grid.addContextMenu();
-        menu.setDynamicContentHandler(l -> {
-            if (l == null) {
+        menu.setDynamicContentProvider(context -> {
+            final var located = context.item();
+            if (located == null) {
                 return false;
             }
-            handler.fillContextMenu(menu, l);
+            handler.fillContextMenu(menu, located);
             return true;
         });
     }
