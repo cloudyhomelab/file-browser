@@ -78,6 +78,8 @@ import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.popover.PopoverPosition;
 import com.vaadin.flow.dom.Style;
+import com.vaadin.flow.js.JsDefinition;
+import com.vaadin.flow.js.JsInvokers;
 import com.vaadin.flow.router.BeforeEnterEvent;
 import com.vaadin.flow.router.BeforeEnterObserver;
 import com.vaadin.flow.router.HasDynamicTitle;
@@ -144,6 +146,14 @@ public class BrowserView extends Div implements BeforeEnterObserver, HasDynamicT
     private Instant lastLoad = Instant.MIN;
     /** What the last render showed, so an auto refresh that finds no change renders nothing. */
     private List<String> shownSignature = List.of();
+
+    // implemented by executeJs(Class), never by a lambda, which would carry no JavaScript declaration
+    @JsDefinition
+    @SuppressWarnings("PMD.ImplicitFunctionalInterface")
+    public interface ClickJs extends JsInvokers {
+
+        void click();
+    }
 
     public BrowserView(Workspace workspace, AuthenticationContext authenticationContext, FileBrowserProperties properties) {
         this.workspace = workspace;
@@ -1176,7 +1186,7 @@ public class BrowserView extends Div implements BeforeEnterObserver, HasDynamicT
         // the link stays in place: removing it right after the click can unregister the download before the
         // browser's request for it arrives; the next download replaces its target instead
         downloadLink.setHref(handler);
-        downloadLink.getElement().executeJs("this.click()");
+        downloadLink.getElement().executeJs(ClickJs.class).click();
     }
 
     private static List<String> append(List<String> base, String name) {
