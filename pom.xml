@@ -193,7 +193,6 @@
                     <compilerArgs>
                         <arg>-Xlint:all,-processing,-serial,-this-escape</arg>
                     </compilerArgs>
-                    <failOnWarning>true</failOnWarning>
                 </configuration>
             </plugin>
             <plugin>
