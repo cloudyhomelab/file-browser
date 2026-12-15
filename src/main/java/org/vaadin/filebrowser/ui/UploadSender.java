@@ -10,6 +10,9 @@ import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.dom.Style;
 import com.vaadin.flow.function.SerializableConsumer;
 import com.vaadin.flow.function.SerializableSupplier;
+import com.vaadin.flow.js.JsDefinition;
+import com.vaadin.flow.js.JsExpression;
+import com.vaadin.flow.js.JsInvokers;
 import com.vaadin.flow.server.streams.UploadHandler;
 
 import lombok.Setter;
@@ -93,6 +96,19 @@ public class UploadSender extends Div {
     private record UploadJob(String taskId, String clientId, String lane, int limit) {
     }
 
+    @JsDefinition
+    public interface UploadJs extends JsInvokers {
+
+        @JsExpression(INSTALL_SCRIPT)
+        void install();
+
+        @JsExpression("this.__fbUpload(JSON.parse($0))")
+        void upload(String jobsJson);
+
+        @JsExpression("this.__fbCancelUploads && this.__fbCancelUploads()")
+        void cancelUploads();
+    }
+
     /** @param handler receives each file's contents; it reads the task id from the {@code task} parameter */
     public UploadSender(UploadHandler handler) {
         getElement().setAttribute("fb-upload-url", handler);
@@ -112,17 +128,17 @@ public class UploadSender extends Div {
             return;
         }
         final var json = JSON.writeValueAsString(jobs);
-        getElement().executeJs("this.__fbUpload(JSON.parse($0))", json);
+        getElement().executeJs(UploadJs.class).upload(json);
     }
 
     public void cancelUploads() {
-        getElement().executeJs("this.__fbCancelUploads && this.__fbCancelUploads()");
+        getElement().executeJs(UploadJs.class).cancelUploads();
     }
 
     @Override
     protected void onAttach(AttachEvent attachEvent) {
         super.onAttach(attachEvent);
-        getElement().executeJs(INSTALL_SCRIPT);
+        getElement().executeJs(UploadJs.class).install();
         final var stillWaiting = waiting.get();
         upload(stillWaiting);
     }

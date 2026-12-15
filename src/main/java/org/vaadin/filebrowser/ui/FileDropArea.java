@@ -13,6 +13,9 @@ import com.vaadin.flow.component.ClientCallable;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.function.SerializableConsumer;
+import com.vaadin.flow.js.JsDefinition;
+import com.vaadin.flow.js.JsExpression;
+import com.vaadin.flow.js.JsInvokers;
 
 import lombok.Setter;
 
@@ -141,6 +144,17 @@ public class FileDropArea extends Div {
     private record Dropped(List<DroppedFile> files, List<DroppedFolder> folders) {
     }
 
+    @JsDefinition
+    public interface DropAreaJs extends JsInvokers {
+
+        @JsExpression(INSTALL_SCRIPT)
+        void install(Boolean pickOnClick, Integer maxEntries);
+
+        // stopPropagation: a trigger inside a click-to-browse area would open the file picker too
+        @JsExpression("$0.addEventListener('click', e => { e.stopPropagation(); this.__fbPickFolder(); })")
+        void addFolderPicker(Component trigger);
+    }
+
     /** @param maxEntries the most files and folders one drop or pick may hold, at every depth */
     public FileDropArea(Catalog catalog, boolean pickOnClick, int maxEntries) {
         this.catalog = catalog;
@@ -159,10 +173,9 @@ public class FileDropArea extends Div {
     @Override
     protected void onAttach(AttachEvent attachEvent) {
         super.onAttach(attachEvent);
-        getElement().executeJs(INSTALL_SCRIPT, pickOnClick, maxEntries);
-        // stopPropagation: a trigger inside a click-to-browse area would open the file picker too
-        folderPickers.forEach(trigger -> getElement().executeJs(
-                "$0.addEventListener('click', e => { e.stopPropagation(); this.__fbPickFolder(); })", trigger));
+        final var js = getElement().executeJs(DropAreaJs.class);
+        js.install(pickOnClick, maxEntries);
+        folderPickers.forEach(js::addFolderPicker);
     }
 
     // called from the browser; not private, so PMD doesn't take it for unused

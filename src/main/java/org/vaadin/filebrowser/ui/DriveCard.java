@@ -9,10 +9,26 @@ import com.vaadin.flow.component.Composite;
 import com.vaadin.flow.component.badge.Badge;
 import com.vaadin.flow.component.badge.BadgeVariant;
 import com.vaadin.flow.component.card.Card;
+import com.vaadin.flow.dom.DomEventFilter;
 import com.vaadin.flow.function.SerializableConsumer;
 import com.vaadin.flow.function.SerializableRunnable;
+import com.vaadin.flow.js.JsDefinition;
+import com.vaadin.flow.js.JsExpression;
+import com.vaadin.flow.js.JsSnippets;
 
 public class DriveCard extends Composite<Card> {
+
+    private static final FiltersJs FILTERS = JsSnippets.of(FiltersJs.class);
+
+    // implemented by JsSnippets.of(), never by a lambda, which would carry no @JsExpression
+    @JsDefinition
+    @SuppressWarnings("PMD.ImplicitFunctionalInterface")
+    public interface FiltersJs extends JsSnippets {
+
+        // only the card itself: Enter on the "⋯" button must not open it too
+        @JsExpression("return event.key === 'Enter' && event.target === element;")
+        DomEventFilter enterOnElement();
+    }
 
     /** {@code onMenu} opens the admin menu from the card's "⋯" button; null hides the button. */
     public DriveCard(FsRoot root, KindInfo kind, SerializableRunnable onOpen, SerializableRunnable onRequestAccess,
@@ -26,15 +42,15 @@ public class DriveCard extends Composite<Card> {
             card.setAriaRole("button");
             card.getElement().setAttribute("tabindex", "0");
             card.getElement().addEventListener("click", e -> onOpen.run());
-            // only the card itself: Enter on the "⋯" button must not open it too
+            final var enterOnCard = FILTERS.enterOnElement();
             card.getElement().addEventListener("keydown", e -> onOpen.run())
-                    .setFilter("event.key === 'Enter' && event.target === element");
+                    .setFilterExpression(enterOnCard);
         }
 
         final var chip = new RootChip(kind, RootChip.Size.L);
         card.setHeaderPrefix(chip);
         card.setTitle(root.name());
-        card.setTitleHeadingLevel(3);
+        card.setHeadingLevel(3);
         final var endpointText = Ui.span("", root.endpoint());
         final var endpoint = Ui.div("fb-drive-endpoint", endpointText);
         card.setSubtitle(endpoint);

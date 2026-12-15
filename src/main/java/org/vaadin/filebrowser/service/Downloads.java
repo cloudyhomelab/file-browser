@@ -28,7 +28,7 @@ public final class Downloads {
         if (entries.size() == 1 && !entries.getFirst().folder()) {
             final var file = entries.getFirst();
             return event -> {
-                event.setFileName(file.name());
+                event.attachment(file.name());
                 event.setContentType(OCTET_STREAM);
                 if (file.size() != null) {
                     event.setContentLength(file.size());
@@ -39,7 +39,7 @@ public final class Downloads {
             };
         }
         return event -> {
-            event.setFileName(zipName);
+            event.attachment(zipName);
             event.setContentType(ZIP);
             writeZip(provider, entries, event.getOutputStream());
         };

@@ -1,6 +1,6 @@
 # Contributing to FileBrowser
 
-FileBrowser is built with Vaadin 25.3 (Flow, Aura theme) on Spring Boot 4.1 and Java 21, with
+FileBrowser is built with Vaadin 25.4 (Flow, Aura theme) on Spring Boot 4.2 and Java 21, with
 SQLite (through Flyway and Spring's `JdbcClient`) for its own data.
 
 ## Run

@@ -23,6 +23,7 @@ public final class NameDialog extends FbDialog {
         field.setWidthFull();
         field.addClassName("fb-field");
         field.setAutofocus(true);
+        field.setAutoselect(true);
         field.setValueChangeMode(ValueChangeMode.EAGER);
 
         final var confirm = Buttons.create(Buttons.Kind.PRIMARY, confirmText, null, () -> { });
@@ -40,11 +41,6 @@ public final class NameDialog extends FbDialog {
         add(field);
         final var cancel = cancelButton();
         footer(cancel, confirm);
-        addOpenedChangeListener(e -> {
-            if (e.isOpened()) {
-                field.getElement().executeJs("setTimeout(() => { this.focus(); this.inputElement && this.inputElement.select(); })");
-            }
-        });
     }
 
     public static NameDialog newFolder(SerializableConsumer<String> onConfirm) {
